@@ -63,9 +63,13 @@ fitmod_gee <- function(model_formula, iptw = "iptw", model_type = NULL, aesi_nam
         logger::log_info(paste0("Using fixest::fepois() for ", aesi_name, " with model type: ", model_type))
         # Poisson GLM (independence working correlation) with cluster-robust SEs by person
         weight_formula <- if (model_type == "adj") as.formula(paste0("~", iptw)) else NULL
+        # coerce outcome (left-hand side of formula) to numeric on a local copy
+        outcome_col <- all.vars(model_formula)[1]
+        model_data <- data.table::copy(aesifup_input)
+        model_data[[outcome_col]] <- as.numeric(model_data[[outcome_col]])
         return(fixest::fepois(
           fml = model_formula,
-          data = aesifup_input,
+          data = model_data,
           weights = weight_formula,
           vcov = as.formula(paste0("~", "person_id_num"))
         ))
