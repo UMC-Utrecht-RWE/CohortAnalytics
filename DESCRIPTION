@@ -15,4 +15,5 @@ Imports:
     geeM,
     logger,
     data.table,
-    biglm
+    biglm,
+    fixest
