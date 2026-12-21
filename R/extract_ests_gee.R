@@ -43,6 +43,21 @@ extract_ests_gee <- function(
     # Get variance-covariance matrix via vcov()
     var_matrix <- vcov(modelobj)
     coef_vector <- coef(modelobj)
+  } else if (inherits(modelobj, "fixest")) {
+    # fixest::fepois object: estimates and SEs from coeftable(), clustered vcov from vcov()
+    ctab <- fixest::coeftable(modelobj)
+    beta_names <- rownames(ctab)
+    int_row <- match("(Intercept)", beta_names)
+    grp_row <- grep("^group", beta_names)[1]
+    if (is.na(int_row) || is.na(grp_row)) {
+      stop("fixest model does not contain intercept and group terms")
+    }
+    int_par <- ctab[int_row, "Estimate"]
+    group_par <- ctab[grp_row, "Estimate"]
+    group_se <- ctab[grp_row, "Std. Error"]
+
+    var_matrix <- vcov(modelobj)[c(int_row, grp_row), c(int_row, grp_row), drop = FALSE]
+    coef_vector <- c(int_par, group_par)
   } else {
     # Assume geeM object: use beta and se.robust from summary
     model_summary <- summary(modelobj)

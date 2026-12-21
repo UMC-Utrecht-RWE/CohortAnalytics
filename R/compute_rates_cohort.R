@@ -149,6 +149,7 @@ compute_rates_cohort <- function(aesifup_input,
       aesifup_input = aesifup_input[aesifup_input$group == "EXPOSED", ],
       model_library = model_library, chunksize = chunksize
     )
+    logger::log_info("GEE fitting complete. Extracting incidence/prevalence estimates for exposed group.")
     ir_list_exp <- est_inc_prev_model(model_adj_exposed, group = "EXPOSED", scale_IR = scale_IR)
   } else {
     ir_list_exp <- est_inc_prev(n_pat_exp, n_out_exp, py_exp, scale_IR = scale_IR, type = type, CImethod = CImethod)
@@ -164,6 +165,7 @@ compute_rates_cohort <- function(aesifup_input,
         aesifup_input = aesifup_input[aesifup_input$group == "CONTROL", ],
         model_library = model_library, chunksize = chunksize
       )
+      logger::log_info("GEE fitting complete. Extracting incidence/prevalence estimates for control group.")
       ir_list_con <- est_inc_prev_model(model_adj_control, group = "CONTROL", scale_IR = scale_IR)
     } else {
       model_crude_control <- fitmod_gee(model_formula_no_group,
