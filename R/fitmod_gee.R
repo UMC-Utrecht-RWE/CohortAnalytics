@@ -1,5 +1,6 @@
 # internal function to wrangle model fitting for poisson outcomes
-# supports geeM::geem() (default) with GEE and biglm::bigglm() as memory-efficient fallback
+# supports geeM::geem() (default) with GEE, fixest::fepois() with cluster-robust SEs,
+# and biglm::bigglm() as memory-efficient fallback (no clustering)
 # if error or warning, returns string
 # relies on availability of iptw column, variable names, person_id_num, aesifup in environment, etc.
 fitmod_gee <- function(model_formula, iptw = "iptw", model_type = NULL, aesi_name = NULL, aesifup_input, model_library = "geeM", chunksize = 100000, ...) {
@@ -58,8 +59,18 @@ fitmod_gee <- function(model_formula, iptw = "iptw", model_type = NULL, aesi_nam
             sandwich = TRUE
           ))
         }
+      } else if (model_library == "fixest") {
+        logger::log_info(paste0("Using fixest::fepois() for ", aesi_name, " with model type: ", model_type))
+        # Poisson GLM (independence working correlation) with cluster-robust SEs by person
+        weight_formula <- if (model_type == "adj") as.formula(paste0("~", iptw)) else NULL
+        return(fixest::fepois(
+          fml = model_formula,
+          data = aesifup_input,
+          weights = weight_formula,
+          vcov = as.formula(paste0("~", "person_id_num"))
+        ))
       } else {
-        stop(paste0("Unknown model_library: ", model_library, ". Supported options are 'geeM' and 'bigglm'."))
+        stop(paste0("Unknown model_library: ", model_library, ". Supported options are 'geeM', 'fixest', and 'bigglm'."))
       }
     },
     error = function(cond) {
